@@ -74,6 +74,11 @@ static uint32_t approx_hypot(uint32_t a, uint32_t b) {
     return a + ((b * 3) >> 3);
 }
 
+static inline int consume_movement_event(struct input_event *event) {
+    event->value = 0;
+    return ZMK_INPUT_PROC_STOP;
+}
+
 static void keybind_handle_raw(struct zip_keybind_data *data,
                                const struct zip_keybind_config *cfg) {
 
@@ -155,7 +160,7 @@ static int zip_keybind_handle_event(const struct device *dev, struct input_event
 
     // cutoff small or very large movements
     if (cfg->threshold > abs(value) || abs(value) > cfg->max_threshold)
-        return ZMK_INPUT_PROC_STOP;
+        return consume_movement_event(event);
 
     // Accumulate movement
     if (event->code == INPUT_REL_X) {
@@ -168,7 +173,7 @@ static int zip_keybind_handle_event(const struct device *dev, struct input_event
 
     // wait until full movement readed
     if (!event->sync)
-        return ZMK_INPUT_PROC_STOP;
+        return consume_movement_event(event);
 
     int32_t movement = approx_hypot(abs(data->last_delta_x), abs(data->last_delta_y));
     LOG_DBG("movement: %d th: %d max th: %d", movement, cfg->threshold, cfg->max_threshold);
@@ -190,7 +195,7 @@ static int zip_keybind_handle_event(const struct device *dev, struct input_event
         k_work_schedule(&data->press_work, K_NO_WAIT);
     }
 
-    return ZMK_INPUT_PROC_STOP;
+    return consume_movement_event(event);
 }
 
 static void release_work_cb(struct k_work *work) {
