@@ -53,8 +53,7 @@ struct zip_keybind_data {
     const struct device *dev;
     struct k_work_delayable press_work;
     struct k_work_delayable release_work;
-    int64_t start_time;
-    
+
     // 解放予定のbinding情報
     struct zmk_behavior_binding pending_release_binding;
     struct zmk_behavior_binding_event pending_release_event;
@@ -146,11 +145,6 @@ static int zip_keybind_handle_event(const struct device *dev, struct input_event
     const struct zip_keybind_config *cfg = dev->config;
     struct zip_keybind_data *data = dev->data;
     int32_t value = event->value;
-
-    // 起動から10秒経過するまで処理をスキップ
-    if (k_uptime_get() - data->start_time < 10000) {
-        return ZMK_INPUT_PROC_CONTINUE;
-    }
 
     if (event->type != INPUT_EV_REL) {
         return ZMK_INPUT_PROC_CONTINUE;
@@ -349,7 +343,6 @@ static int zip_keybind_init(const struct device *dev) {
 
     data->dev = dev;
     data->max_delta = cfg->max_pending_activations * cfg->tick;
-    data->start_time = k_uptime_get(); // start_timeを初期化
     data->has_pending_release = false; // 初期化
 
     k_work_init_delayable(&data->press_work, press_work_cb);
